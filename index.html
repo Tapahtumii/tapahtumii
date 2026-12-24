@@ -3811,15 +3811,17 @@ const Tahtumii = () => {
         return;
       }
       if (data && data.length >= 10) {
+        // Pääkaupunkiseutu: Espoo, Vantaa ja Kauniainen näytetään Helsingin alla
+        const isCapitalRegion = c => /^(espoo|vantaa|kauniainen|esbo|vanda|grankulla)$/i.test((c || '').trim());
         const mapped = data.map(e => ({
           id: 'db-' + e.id,
           title: e.title,
-          city: e.city,
+          city: isCapitalRegion(e.city) ? 'Helsinki' : e.city,
           category: e.category || 'Kulttuuri',
           subcategory: e.subcategory || '',
           date: e.start_date,
           time: e.start_time || '',
-          venue: e.venue || '',
+          venue: e.venue || (isCapitalRegion(e.city) ? e.city : ''),
           price: e.price || '',
           ticketUrl: e.ticket_url,
           eventUrl: e.event_url,
