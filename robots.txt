@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://tapahtumii.com/sitemap.xml
+Sitemap: https://www.tapahtumii.com/sitemap.xml
