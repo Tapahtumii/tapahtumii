@@ -579,6 +579,26 @@ const categoryColors = {
     bg: '#F97316',
     glow: 'rgba(249,115,22,0.5)'
   },
+  'Vappu': {
+    bg: '#DB2777',
+    glow: 'rgba(219,39,119,0.5)'
+  },
+  'Juhannus': {
+    bg: '#16A34A',
+    glow: 'rgba(22,163,74,0.5)'
+  },
+  'Itsenäisyyspäivä': {
+    bg: '#2563EB',
+    glow: 'rgba(37,99,235,0.5)'
+  },
+  'Huvipuisto': {
+    bg: '#C026D3',
+    glow: 'rgba(192,38,211,0.5)'
+  },
+  'Ravit': {
+    bg: '#B45309',
+    glow: 'rgba(180,83,9,0.5)'
+  },
   'Lentopallo': {
     bg: '#FBBF24',
     glow: 'rgba(251,191,36,0.5)'
@@ -596,8 +616,8 @@ const categoryColors = {
     glow: 'rgba(56,189,248,0.5)'
   },
   'Pesäpallo': {
-    bg: '#FCD34D',
-    glow: 'rgba(252,211,77,0.5)'
+    bg: '#A16207',
+    glow: 'rgba(161,98,7,0.5)'
   },
   'Moottoriurheilu': {
     bg: '#78716C',
@@ -1396,7 +1416,7 @@ const AddEventModal = ({
   const [success, setSuccess] = useState('');
   const subcategories = {
     'Musiikki': ['Jazz', 'Klassinen', 'Rock', 'Pop', 'Rap', 'Heavy', 'Elektroninen', 'Blues', 'Folk', 'Iskelmä'],
-    'Urheilu': ['Jääkiekko', 'Jalkapallo', 'Koripallo', 'Lentopallo', 'Tennis', 'Yleisurheilu'],
+    'Urheilu': ['Jääkiekko', 'Jalkapallo', 'Koripallo', 'Lentopallo', 'Tennis', 'Yleisurheilu', 'Ravit'],
     'Kulttuuri': ['Ooppera', 'Teatteri', 'Komedia', 'Elokuva', 'Näyttely', 'Tanssi', 'Museo', 'Sirkus', 'Kirjallisuus'],
     'Lapset': ['Näytös', 'Museo', 'Sirkus', 'Teatteri']
   };
@@ -2255,6 +2275,310 @@ const removeDuplicates = list => {
 };
 
 // ============================================================
+// OTTELUOHJELMA — pääsarjojen kotiottelut (Helsingin seutu ja Tampere)
+// Päivitä kerran kaudessa. Muoto: 'vuosi-kk-pv klo vierasjoukkue'
+// Lähteet: Jalkapalloliigan ohjelma 15.12.2026, Korisliigan sarjaohjelma 8.7.2026
+// ============================================================
+const KOTIOTTELUT = [
+  { liiga: 'Jalkapalloliiga', laji: 'Jalkapallo', koti: 'HJK', city: 'Helsinki', venue: 'Bolt Arena', url: 'https://www.hjk.fi/ottelut', pelit: [
+    '2027-04-10 19:00 AC Oulu',
+    '2027-04-17 15:00 KTP',
+    '2027-05-01 15:00 SJK',
+    '2027-05-14 18:00 IF Gnistan',
+    '2027-05-22 13:00 FC Lahti',
+    '2027-06-02 20:00 FC Inter',
+    '2027-06-19 17:00 KuPS',
+    '2027-07-18 17:00 Ilves',
+    '2027-08-01 15:00 FF Jaro',
+    '2027-08-15 15:00 VPS',
+    '2027-08-30 19:00 TPS'
+  ] },
+  { liiga: 'Jalkapalloliiga', laji: 'Jalkapallo', koti: 'IF Gnistan', city: 'Helsinki', venue: 'Mustapekka Areena', url: 'https://gnistan.fi/', pelit: [
+    '2027-04-03 15:00 SJK',
+    '2027-04-18 16:00 TPS',
+    '2027-04-24 19:00 VPS',
+    '2027-05-08 15:00 KuPS',
+    '2027-05-21 18:00 FF Jaro',
+    '2027-06-01 19:00 AC Oulu',
+    '2027-06-23 20:00 KTP',
+    '2027-07-03 17:00 Ilves',
+    '2027-07-17 19:00 FC Lahti',
+    '2027-08-09 19:00 HJK',
+    '2027-08-21 17:00 FC Inter'
+  ] },
+  { liiga: 'Jalkapalloliiga', laji: 'Jalkapallo', koti: 'Ilves', city: 'Tampere', venue: 'Tammelan stadion', url: 'https://www.lippu.fi/artist/ilvesfootball/', pelit: [
+    '2027-04-03 13:00 KTP',
+    '2027-04-16 18:00 FF Jaro',
+    '2027-04-30 19:00 IF Gnistan',
+    '2027-05-07 18:00 HJK',
+    '2027-05-22 19:00 KuPS',
+    '2027-06-02 18:00 VPS',
+    '2027-06-23 18:00 AC Oulu',
+    '2027-07-10 15:00 TPS',
+    '2027-07-24 17:00 FC Inter',
+    '2027-08-13 18:00 SJK',
+    '2027-08-30 19:00 FC Lahti'
+  ] },
+  { liiga: 'Korisliiga', laji: 'Koripallo', koti: 'Tapiolan Honka', city: 'Helsinki', venue: 'Tapiolan urheiluhalli', url: 'https://basket.fi/', pelit: [
+    '2026-12-27 17:00 Kauhajoki',
+    '2027-01-03 17:00 Lahti Basketball',
+    '2027-01-08 18:30 Korihait',
+    '2027-01-22 18:30 Kataja Basket',
+    '2027-01-26 18:30 Kipinä Basket',
+    '2027-02-05 18:30 Helsinki Seagulls',
+    '2027-02-16 18:30 Bisons Loimaa',
+    '2027-03-09 18:30 Tampereen Pyrintö',
+    '2027-03-17 18:30 KTP-Basket'
+  ] },
+  { liiga: 'Korisliiga', laji: 'Koripallo', koti: 'Helsinki Seagulls', city: 'Helsinki', venue: 'Töölön kisahalli', url: 'https://basket.fi/', pelit: [
+    '2026-12-28 18:30 Bisons Loimaa',
+    '2027-01-02 19:00 Tampereen Pyrintö',
+    '2027-01-09 17:00 KTP-Basket',
+    '2027-01-23 18:00 Kipinä Basket',
+    '2027-01-26 18:30 Kouvot',
+    '2027-02-09 18:30 Kauhajoki',
+    '2027-02-19 18:30 Lahti Basketball',
+    '2027-03-09 18:30 Korihait',
+    '2027-03-16 18:30 Kataja Basket'
+  ] },
+  { liiga: 'Korisliiga', laji: 'Koripallo', koti: 'Tampereen Pyrintö', city: 'Tampere', venue: 'Pyynikin palloiluhalli', url: 'https://basket.fi/', pelit: [
+    '2026-12-30 18:30 Kouvot',
+    '2027-01-06 17:00 Tapiolan Honka',
+    '2027-01-15 18:30 Bisons Loimaa',
+    '2027-01-27 18:30 Salon Vilpas',
+    '2027-02-06 17:00 KTP-Basket',
+    '2027-02-14 16:00 Kipinä Basket',
+    '2027-03-05 18:30 Helsinki Seagulls',
+    '2027-03-13 18:00 Kauhajoki',
+    '2027-03-20 17:00 Lahti Basketball'
+  ] }
+];
+
+// "Helsinki Seagulls" -> "seagulls": sana, josta joukkueen tunnistaa muiden lähteiden otsikoista
+const TEAM_KEYS = {
+  'IF Gnistan': 'gnistan', 'FC Lahti': 'fc lahti', 'FC Inter': 'inter', 'FF Jaro': 'jaro', 'AC Oulu': 'ac oulu',
+  'Helsinki Seagulls': 'seagulls', 'Tampereen Pyrintö': 'pyrintö', 'Tapiolan Honka': 'honka', 'Bisons Loimaa': 'bisons',
+  'KTP-Basket': 'ktp', 'Kipinä Basket': 'kipinä', 'Kataja Basket': 'kataja', 'Lahti Basketball': 'lahti',
+  'Salon Vilpas': 'vilpas', 'Kauhajoki': 'karhu'
+};
+const teamKey = name => TEAM_KEYS[name] || name.toLowerCase();
+
+// Lisää ottelut. Jos sama ottelu tulee jo lipunmyyjältä, täydennetään vain puuttuva kellonaika.
+const addFixtures = (events, today) => {
+  const out = [...events];
+  for (const s of KOTIOTTELUT) {
+    for (const peli of s.pelit) {
+      const [date, time] = peli.split(' ');
+      const vieras = peli.slice(17);
+      if (date < today) continue;
+      const known = out.findIndex(e => {
+        if (e.category !== 'Urheilu' || e.subcategory === 'Jääkiekko' || e.city !== s.city) return false;
+        if (Math.abs(new Date(e.date) - new Date(date)) > 7 * 864e5) return false;
+        const t = e.title.toLowerCase();
+        const h = t.indexOf(teamKey(s.koti));
+        return h >= 0 && t.indexOf(teamKey(vieras)) > h;
+      });
+      if (known >= 0) {
+        if (out[known].date === date && !out[known].time) out[known] = { ...out[known], time };
+        continue; // siirretty ottelu: lipunmyyjän päivämäärä on ajantasaisempi
+      }
+      out.push({
+        id: `ottelu-${date}-${teamKey(s.koti)}`,
+        title: `${s.liiga}: ${s.koti} vs ${vieras}`,
+        city: s.city,
+        category: 'Urheilu',
+        subcategory: s.laji,
+        date,
+        time,
+        venue: s.venue,
+        price: '',
+        ticketUrl: '',
+        eventUrl: s.url,
+        imageUrl: '',
+        source: 'otteluohjelma',
+        source_id: ''
+      });
+    }
+  }
+  return out;
+};
+
+// ============================================================
+// RAVIT — Vermo ja Teivo. Päivitä kerran vuodessa.
+// Muoto: 'vuosi-kk-pv klo nimi' (klo ja nimi voivat puuttua)
+// Lähteet: Hippoksen ravikilpailukalenteri 2027, teivo.fi, ravimaailma.fi
+// ============================================================
+const RAVIT = [
+  { nimi: 'Vermon ravit', city: 'Helsinki', venue: 'Vermo Areena', url: 'https://vermo.fi/', paivat: [
+    '2026-12-26 13:00 Tapaninpäivä', '2027-01-06 13:00 Loppiainen', '2027-01-13 18:00', '2027-01-23 13:00 Talvimalja', '2027-02-03 18:00',
+    '2027-02-10 18:00', '2027-02-17 18:00', '2027-02-27 15:00 Divisioonafinaalit', '2027-03-10', '2027-03-24',
+    '2027-03-31', '2027-04-10 Helsinki-Ajo', '2027-04-21', '2027-04-28', '2027-05-08 Finlandia-viikonloppu',
+    '2027-05-09 Finlandia-viikonloppu', '2027-05-19', '2027-05-26', '2027-06-02 Derbyn TammaChampion', '2027-06-09', '2027-06-23',
+    '2027-06-30', '2027-07-07', '2027-07-14', '2027-07-21 Derbykenraali', '2027-08-04 Kolmivuotispokaali',
+    '2027-08-11 Derbykarsinnat', '2027-08-21 Derby', '2027-09-01', '2027-09-08', '2027-09-15 Tawastjernan Muistoajo',
+    '2027-09-22', '2027-10-06', '2027-10-13', '2027-10-27', '2027-11-10', '2027-11-20 Käpylä GP',
+    '2027-12-01', '2027-12-08', '2027-12-18', '2027-12-29'
+  ] },
+  { nimi: 'Teivon ravit', city: 'Tampere', venue: 'Teivon Ravikeskus', url: 'https://www.teivo.fi/raveihin/ravipaivat/', paivat: [
+    '2027-01-04 18:00', '2027-01-16 13:00 Gaalaravit', '2027-01-26 18:00', '2027-02-02 18:00', '2027-02-13 13:00',
+    '2027-02-23 18:00', '2027-03-02 18:00', '2027-03-14 13:00', '2027-03-23 18:00', '2027-03-30 18:00',
+    '2027-04-06 18:00', '2027-04-14 18:00', '2027-05-04 18:00', '2027-05-10 18:00', '2027-05-25 18:00',
+    '2027-06-08 18:00', '2027-06-16 18:00', '2027-07-06 18:00', '2027-07-12 18:00', '2027-07-22 18:00 Suurmestaruuskarsinnat',
+    '2027-07-31 13:00 Tammakriterium & Suurmestaruus', '2027-08-10 18:00', '2027-08-26 18:00', '2027-09-04 13:00',
+    '2027-09-14 18:00 Kriteriumkarsinnat', '2027-09-25 13:00 Kriterium', '2027-10-11 18:00', '2027-10-19 18:00', '2027-11-02 18:00',
+    '2027-11-09 18:00', '2027-11-16 18:00', '2027-11-23 18:00 Teivo Grand Prix -karsinnat', '2027-12-04 13:00 Teivo Grand Prix & pikkujouluravit',
+    '2027-12-14 18:00', '2027-12-22 18:00'
+  ] }
+];
+const addRaces = (events, today) => {
+  const out = [...events];
+  for (const r of RAVIT) {
+    for (const p of r.paivat) {
+      const [, date, time = '', nimi = ''] = p.match(/^(\S+)(?: (\d\d:\d\d))?(?: (.+))?$/);
+      if (date < today) continue;
+      if (events.some(e => e.date === date && e.city === r.city && /\bravi(t|lauantai)|raveihin/i.test(e.title))) continue;
+      out.push({
+        id: `ravit-${date}-${r.city}`,
+        title: nimi ? `${r.nimi}: ${nimi}` : r.nimi,
+        city: r.city,
+        category: 'Urheilu',
+        subcategory: 'Ravit',
+        date,
+        time,
+        venue: r.venue,
+        price: '',
+        ticketUrl: '',
+        eventUrl: r.url,
+        imageUrl: '',
+        source: 'ravikalenteri',
+        source_id: ''
+      });
+    }
+  }
+  return out;
+};
+
+// ============================================================
+// PESÄPALLO, JUHLAPÄIVÄT JA HUVIPUISTOT — päivitä noin 60 päivän välein.
+// Kellonaika vain, jos se on julkaistu juuri tälle vuodelle.
+// Lähteet: superpesis.fi, myhelsinki.fi, juhannusvalkeat.fi, linnanmaki.fi, sarkanniemi.fi, tek.fi, hyy.fi
+// Muoto: 'vuosi-kk-pv klo nimi | paikka'. avain = sana, josta sama tapahtuma tunnistetaan muista lähteistä.
+// ============================================================
+const VUOSIKALENTERI = [
+  { city: 'Tampere', category: 'Urheilu', laji: 'Pesäpallo', avain: /talvisuper|superpesis|pesäpallo|manse pp/i, url: 'https://www.superpesis.fi/ottelut', paivat: [
+    '2027-01-09 17:00 Talvisuper: Manse PP vs Puna-Mustat (miehet) | Tampereen Messu- ja Urheilukeskus',
+    '2027-01-16 17:00 Talvisuper: Manse PP vs Imatran Pallo-Veikot (miehet) | Tampereen Messu- ja Urheilukeskus',
+    '2027-01-23 17:30 Talvisuper: Manse PP vs Kirittäret (naiset) | Tampereen Messu- ja Urheilukeskus',
+    '2027-02-13 17:30 Talvisuper: Manse PP vs Pöytyän Urheilijat (naiset) | Tampereen Messu- ja Urheilukeskus',
+    '2027-02-27 17:00 Talvisuper: Manse PP vs Kouvolan Pallonlyöjät (miehet) | Tampereen Messu- ja Urheilukeskus',
+    '2027-02-28 13:00 Talvisuper: Roihuttaret vs Manse PP (naiset) | Tampereen Messu- ja Urheilukeskus',
+    '2027-02-28 17:00 Talvisuper: Vimpelin Veto vs Imatran Pallo-Veikot (miehet) | Tampereen Messu- ja Urheilukeskus',
+    '2027-03-06 16:00 Talvisuper: Manse PP vs Fera (naiset) | Tampereen Messu- ja Urheilukeskus'
+  ] },
+  { city: 'Helsinki', category: 'Urheilu', laji: 'Pesäpallo', avain: /talvisuper|superpesis|pesäpallo/i, url: 'https://www.superpesis.fi/ottelut', paivat: [
+    '2027-01-16 13:00 Talvisuper: Puna-Mustat vs Hyvinkään Tahko (miehet) | Energia-areena, Kerava',
+    '2027-01-16 17:00 Talvisuper: Roihuttaret vs Pesäkarhut (naiset) | Energia-areena, Kerava',
+    '2027-02-20 13:00 Talvisuper: Roihuttaret vs Kirittäret (naiset) | Energia-areena, Kerava',
+    '2027-02-20 17:00 Talvisuper: Puna-Mustat vs Vimpelin Veto (miehet) | Energia-areena, Kerava'
+  ] },
+  { city: 'Helsinki', category: 'Kulttuuri', laji: 'Vappu', avain: /lakitus|vappupiknik/i, url: 'https://www.myhelsinki.fi/fi/events/vappu-helsingissa/', paivat: [
+    '2027-04-30 Vappuaatto: Mantan lakitus | Havis Amandan aukio, Kauppatori',
+    '2027-05-01 Vappupiknik | Kaivopuisto ja Ullanlinnanmäki'
+  ] },
+  { city: 'Tampere', category: 'Kulttuuri', laji: 'Vappu', avain: /teekkarikaste/i, url: 'https://www.tek.fi/fi/tapahtumat/wappuradiot-kasteet-ja-lakitukset', paivat: [
+    '2027-05-01 Vappu: Teekkarikaste | Tammerkoski, Koskenranta'
+  ] },
+  { city: 'Helsinki', category: 'Kulttuuri', laji: 'Juhannus', avain: /juhannusvalkea/i, url: 'https://juhannusvalkeat.fi/', paivat: [
+    '2027-06-25 17:00 Seurasaaren juhannusvalkeat | Seurasaari'
+  ] },
+  { city: 'Helsinki', category: 'Kulttuuri', laji: 'Itsenäisyyspäivä', avain: /lipunnosto/i, url: 'https://www.myhelsinki.fi/', paivat: [
+    '2027-12-06 Itsenäisyyspäivän lipunnosto | Tähtitorninmäki'
+  ] },
+  { city: 'Helsinki', category: 'Kulttuuri', laji: 'Itsenäisyyspäivä', avain: /soihtukulkue/i, url: 'https://hyy.fi/fi/opiskelijatoiminta/tapahtumat/itsenaisyyspaiva/', paivat: [
+    '2027-12-06 Opiskelijoiden soihtukulkue | Hietaniemi – Senaatintori'
+  ] },
+  { city: 'Helsinki', category: 'Kulttuuri', laji: 'Huvipuisto', avain: /linnanmä|valokarnevaali/i, url: 'https://www.linnanmaki.fi/aukioloajat/', paivat: [
+    '2027-04-30 15:00 Linnanmäen avajaiset | Linnanmäki',
+    '2027-10-15 16:00 Linnanmäen Valokarnevaali | Linnanmäki',
+    '2027-10-16 13:00 Linnanmäen Valokarnevaali | Linnanmäki',
+    '2027-10-17 13:00 Linnanmäen Valokarnevaali | Linnanmäki',
+    '2027-10-18 14:00 Linnanmäen Valokarnevaali | Linnanmäki',
+    '2027-10-19 14:00 Linnanmäen Valokarnevaali | Linnanmäki',
+    '2027-10-20 14:00 Linnanmäen Valokarnevaali | Linnanmäki',
+    '2027-10-21 14:00 Linnanmäen Valokarnevaali | Linnanmäki',
+    '2027-10-22 14:00 Linnanmäen Valokarnevaali | Linnanmäki',
+    '2027-10-23 13:00 Linnanmäen Valokarnevaali: päätöspäivä | Linnanmäki'
+  ] },
+  { city: 'Tampere', category: 'Kulttuuri', laji: 'Huvipuisto', avain: /särkännieme/i, url: 'https://sarkanniemi.fi/fi/aukioloajat', paivat: [
+    '2027-05-01 Särkänniemen kesäkausi alkaa | Särkänniemi',
+    '2027-09-11 Särkänniemen kesäkauden viimeinen päivä | Särkänniemi'
+  ] }
+];
+const addYearEvents = (events, today) => {
+  const out = [...events];
+  VUOSIKALENTERI.forEach((k, ki) => k.paivat.forEach((p, pi) => {
+    const [, date, time = '', title, venue] = p.match(/^(\S+)(?: (\d\d:\d\d))? (.+) \| (.+)$/);
+    if (date < today) return;
+    if (events.some(e => e.date === date && e.city === k.city && (k.category !== 'Urheilu' || e.category === 'Urheilu') && k.avain.test(e.title))) return;
+    out.push({
+      id: `vuosi-${date}-${ki}-${pi}`,
+      title,
+      city: k.city,
+      category: k.category,
+      subcategory: k.laji,
+      date,
+      time,
+      venue,
+      price: '',
+      ticketUrl: '',
+      eventUrl: k.url,
+      imageUrl: '',
+      source: 'vuosikalenteri',
+      source_id: ''
+    });
+  }));
+  return out;
+};
+
+// ============================================================
+// HELSINGIN SYÖTE — nostetaan konsertit, esitykset ja isot tapahtumat
+// omiin kategorioihinsa. Kerhot, jumpat ja luennot jäävät Muut-listalle.
+// ============================================================
+const FEED_TICKETS = /lippu\.fi|ticketmaster|tiketti\.fi|biletti\.fi|netticket\.fi|liput\.helsinginkaupunginorkesteri|nostage\.fi/i;
+const FEED_VENUES = /kulttuuritalo|savoy|musiikkitalo|finlandia-talo|teatteri|ooppera|tiivistämö|korjaamo|tavastia|kuudes linja|ääniwalli|lepakkomies|linna bar|henry's|studio pasila|limbo bar|tekstin talo|toinen kerros|malmitalo|kanneltalo|vuotalo|\bstoa\b|\bcaisa\b|maunula-talo|veikkaus arena|helsinki areena|bolt arena|olympiastadion|suvilahti|messukeskus|tuomiokirkko|temppeliaukio|saksalainen kirkko|sirkus/i;
+const FEED_BIG = /festivaali|festival|lux helsinki 20\d\d|helsingin uusivuosi|tieteiden yö 20\d\d|taiteiden yö|helsinki-päivä|karnevaali/i;
+const FEED_VENUE_SKIP = /seniori|palvelukesk|palvelutalo|leikkipuisto|kirjasto|yhteisötalo|perhetalo|perhekeskus|nuorisotalo|asukastalo|työllisyys|opisto|internet|terveysasema|teatterimuseo/i;
+const FEED_TITLE_SKIP = /paja|kerho|ryhmä|jumppa|opastus|opastettu|kierros|\binfo|kurssi|koulu|school|valmennus|lukupiiri|vertaistuki|luen[tn]|askartelu|treffit|näyttely|keskustelu|asukasilta|senioreille|taideleikit|taidetta taaperoille|kirpputori|kenraaliharjoitus|pieni alkusoitto|kino helios|leffa|yhteislaulu/i;
+const isCancelled = title => /^\s*(peruttu|cancelled)\b|[-–(]\s*peruttu\b/i.test(title);
+
+const sortCityFeed = e => {
+  if (e.source !== 'linkedevents_hel') return e;
+  if (e.category === 'Lapset') return e;
+  if (/^(kursor|elo):/.test(e.source_id || '')) return e; // työväenopisto ja yrityspalvelut
+  if (FEED_VENUE_SKIP.test(e.venue) || FEED_TITLE_SKIP.test(e.title)) return e;
+  const ticket = FEED_TICKETS.test(`${e.ticketUrl || ''} ${e.eventUrl || ''} ${e.price}`);
+  if (!ticket && !FEED_VENUES.test(e.venue) && !FEED_BIG.test(e.title)) return e;
+
+  let [category, subcategory] = [e.category, e.subcategory];
+  const t = e.title;
+  if (/stand.?up|comedy|cabaret|club act!one/i.test(t)) [category, subcategory] = ['Kulttuuri', 'Komedia'];
+  else if (/ballet|baletti|flamenco/i.test(t)) [category, subcategory] = ['Kulttuuri', 'Tanssi'];
+  else if (/musiikkitalo|tuomiokirkko/i.test(e.venue) || /strauss|wieniläis/i.test(t)) [category, subcategory] = ['Musiikki', 'Klassinen'];
+  else if (/kaupunginteatteri|kokoteatteri|ilves-teatteri|kansallisteatteri/i.test(e.venue)) [category, subcategory] = ['Kulttuuri', 'Teatteri'];
+  else if (/dis[ck]o\b|tanssit|\bclub\b|klubi|konsertti/i.test(t)) [category, subcategory] = ['Musiikki', 'Musiikki'];
+  else if (category !== 'Urheilu' && /tiivistämö|lepakkomies|linna bar|henry's|ääniwalli|saksalainen kirkko|toinen kerros/i.test(e.venue)) [category, subcategory] = ['Musiikki', category === 'Musiikki' ? subcategory : 'Musiikki'];
+  else if (category === 'Musiikki' && /stoa|malmitalo|kanneltalo|vuotalo|maunula-talo|caisa/i.test(e.venue)) [category, subcategory] = ['Kulttuuri', 'Kulttuuri'];
+  return { ...e, category, subcategory, price: /^https?:/i.test(e.price) ? '' : e.price, promoted: true };
+};
+
+// Nostettu tapahtuma, joka on jo sivulla lipunmyyjän kautta, jätetään pois
+const dropPromotedDuplicates = list => {
+  const norm = t => (t || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const seen = new Set(list.filter(e => e.source !== 'linkedevents_hel').map(e => `${e.date}|${norm(e.title).slice(0, 10)}`));
+  return list.filter(e => !(e.promoted && seen.has(`${e.date}|${norm(e.title).slice(0, 10)}`)));
+};
+
+// ============================================================
 // PÄIVÄN KUPLAT — piirretään vasta, kun päivä on lähellä näkymää.
 // Siihen asti paikalla on täsmälleen yhtä korkea tyhjä tila.
 // ============================================================
@@ -2518,7 +2842,10 @@ const Tahtumii = () => {
 
       // Suodatetaan pois kausikortit ja muut turhat
       const FILTER_OUT = /kausikortti|kausiliput|season.?pass|season.?ticket|yrityspaketti|yrityskummi|gift.?card|lahjakortti/i;
-      const live = removeDuplicates(mapped.filter(e => !FILTER_OUT.test(e.title)));
+      // Perutut pois, samoin kaupungin syötteen jääkiekko-ottelut, jotka tulevat jo SM-liigasta
+      const relevant = mapped.filter(e => !FILTER_OUT.test(e.title) && !isCancelled(e.title) && !(e.source === 'linkedevents_hel' && /jääkiekkoa\s*$/i.test(e.title)));
+      const localToday = getTodayString();
+      const live = addYearEvents(addRaces(addFixtures(dropPromotedDuplicates(removeDuplicates(relevant.map(sortCityFeed))), localToday), localToday), localToday);
       console.log(`[Tapahtumii] ${live.length} tapahtumaa`);
       setEvents(live);
     } catch (e) {
@@ -2545,8 +2872,8 @@ const Tahtumii = () => {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   };
   // Helsingin kaupungin tapahtumasyote (linkedevents_hel) = paljon pienia tapahtumia.
-  // Ne nakyvat vain 'Lapset'- ja 'Muut'-valilehdilla, eivat muualla.
-  const isCityFeed = e => e.source === 'linkedevents_hel';
+  // Ne nakyvat vain 'Lapset'- ja 'Muut'-valilehdilla, paitsi sortCityFeedin nostamat.
+  const isCityFeed = e => e.source === 'linkedevents_hel' && !e.promoted;
   const filteredEvents = useMemo(() => {
     return allEvents.filter(e => e.city === selectedCity).filter(e => {
       if (selectedCategory === 'Kaikki') return e.category !== 'Lapset' && !isCityFeed(e);
