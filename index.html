@@ -5,8 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
-    <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#0a0a12">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -29,22 +27,20 @@
         "name": "Tapahtumii",
         "url": "https://www.tapahtumii.com/",
         "alternateName": ["tapahtumii.com"],
-        "description": "Löydä tapahtumat Helsingissä ja Tampereella — keikat, konsertit, jääkiekko, urheilu ja lastentapahtumat.",
-        "potentialAction": {
-            "@type": "SearchAction",
-            "target": "https://www.tapahtumii.com/?q={search_term_string}",
-            "query-input": "required name=search_term_string"
-        }
+        "description": "Löydä tapahtumat Helsingissä ja Tampereella — keikat, konsertit, jääkiekko, urheilu ja lastentapahtumat."
     }
     </script>
+    <link rel="preconnect" href="https://datrllrahxwlygnzlnrr.supabase.co" crossorigin>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"></noscript>
-    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
+        .w-3 { width: 12px; }
+        .h-3 { height: 12px; }
         * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         html {
             touch-action: pan-y;
@@ -373,1405 +369,6 @@ const {
   useMemo,
   useCallback
 } = React;
-
-// ============================================================
-// DEMO-TAPAHTUMAT — tulevaisuuden päivämäärillä
-// ============================================================
-// ============================================================
-// LIVE-TAPAHTUMAHAKU — Linked Events API:t
-// ============================================================
-const API_ENDPOINTS = {
-  'Helsinki': 'https://api.hel.fi/linkedevents/v1/event/',
-  'Turku': 'https://api.turku.fi/linkedevents/v1/event/',
-  'Tampere': 'https://visittampere.fi/api/search?type=event&limit=100&lang=fi',
-  'Oulu': 'https://api.ouka.fi/linkedevents/v1/event/'
-};
-
-// YSO-avainsanat → Tapahtumii-kategoriat
-const YSO_CATEGORY_MAP = {
-  // Musiikki
-  'yso:p1808': {
-    cat: 'Musiikki',
-    sub: 'Musiikki'
-  },
-  // musiikki
-  'yso:p29778': {
-    cat: 'Musiikki',
-    sub: 'Jazz'
-  },
-  // jazz
-  'yso:p1882': {
-    cat: 'Musiikki',
-    sub: 'Klassinen'
-  },
-  // klassinen musiikki
-  'yso:p6889': {
-    cat: 'Musiikki',
-    sub: 'Rock'
-  },
-  // rock
-  'yso:p27962': {
-    cat: 'Musiikki',
-    sub: 'Pop'
-  },
-  // pop
-  'yso:p15983': {
-    cat: 'Musiikki',
-    sub: 'Rap'
-  },
-  // hiphop
-  'yso:p1809': {
-    cat: 'Musiikki',
-    sub: 'Heavy'
-  },
-  // heavy
-  'yso:p12434': {
-    cat: 'Musiikki',
-    sub: 'Elektroninen'
-  },
-  // elektroninen
-  'yso:p9834': {
-    cat: 'Musiikki',
-    sub: 'Blues'
-  },
-  // blues
-  'yso:p9061': {
-    cat: 'Musiikki',
-    sub: 'Folk'
-  },
-  // folk
-  'yso:p22899': {
-    cat: 'Musiikki',
-    sub: 'Iskelmä'
-  },
-  // iskelmä
-  // Urheilu
-  'yso:p965': {
-    cat: 'Urheilu',
-    sub: 'Urheilu'
-  },
-  // urheilu
-  'yso:p6409': {
-    cat: 'Urheilu',
-    sub: 'Jääkiekko'
-  },
-  'yso:p6411': {
-    cat: 'Urheilu',
-    sub: 'Jalkapallo'
-  },
-  'yso:p8781': {
-    cat: 'Urheilu',
-    sub: 'Koripallo'
-  },
-  'yso:p10525': {
-    cat: 'Urheilu',
-    sub: 'Lentopallo'
-  },
-  // Kulttuuri
-  'yso:p2625': {
-    cat: 'Kulttuuri',
-    sub: 'Teatteri'
-  },
-  // teatteri
-  'yso:p5121': {
-    cat: 'Kulttuuri',
-    sub: 'Ooppera'
-  },
-  // ooppera
-  'yso:p16327': {
-    cat: 'Kulttuuri',
-    sub: 'Tanssi'
-  },
-  // tanssi
-  'yso:p1235': {
-    cat: 'Kulttuuri',
-    sub: 'Elokuva'
-  },
-  // elokuva
-  'yso:p5121': {
-    cat: 'Kulttuuri',
-    sub: 'Ooppera'
-  },
-  'yso:p2739': {
-    cat: 'Kulttuuri',
-    sub: 'Näyttely'
-  },
-  // näyttelyt
-  'yso:p6283': {
-    cat: 'Kulttuuri',
-    sub: 'Museo'
-  },
-  // museot
-  'yso:p20421': {
-    cat: 'Kulttuuri',
-    sub: 'Komedia'
-  },
-  // komedia
-  'yso:p2850': {
-    cat: 'Kulttuuri',
-    sub: 'Sirkus'
-  },
-  // sirkus
-  'yso:p18434': {
-    cat: 'Kulttuuri',
-    sub: 'Kirjallisuus'
-  },
-  // Lapset
-  'yso:p4354': {
-    cat: 'Lapset',
-    sub: 'Lapset'
-  },
-  // lapset (audience)
-  'yso:p6915': {
-    cat: 'Lapset',
-    sub: 'Lapset'
-  } // perhe
-};
-
-// Teksti-pohjainen kategoriointi (fallback)
-const guessCategory = (name, desc) => {
-  const t = ((name || '') + ' ' + (desc || '')).toLowerCase();
-  // Musiikki-genret
-  if (/jazz/.test(t)) return {
-    cat: 'Musiikki',
-    sub: 'Jazz'
-  };
-  if (/klassi|sinfoni|orkester|chamber/.test(t)) return {
-    cat: 'Musiikki',
-    sub: 'Klassinen'
-  };
-  if (/rock|punk/.test(t)) return {
-    cat: 'Musiikki',
-    sub: 'Rock'
-  };
-  if (/pop|iskelmä/.test(t)) return {
-    cat: 'Musiikki',
-    sub: 'Pop'
-  };
-  if (/rap|hiphop|hip-hop/.test(t)) return {
-    cat: 'Musiikki',
-    sub: 'Rap'
-  };
-  if (/metal|heavy/.test(t)) return {
-    cat: 'Musiikki',
-    sub: 'Heavy'
-  };
-  if (/elektro|dj|techno|house/.test(t)) return {
-    cat: 'Musiikki',
-    sub: 'Elektroninen'
-  };
-  if (/blues/.test(t)) return {
-    cat: 'Musiikki',
-    sub: 'Blues'
-  };
-  if (/folk|kansanmusiik/.test(t)) return {
-    cat: 'Musiikki',
-    sub: 'Folk'
-  };
-  if (/konsertti|keikka|livemusiik|musiik|bändi|laulaja|soittaja|kuoro/.test(t)) return {
-    cat: 'Musiikki',
-    sub: 'Musiikki'
-  };
-  // Urheilu
-  if (/jääkiekko|sm-liiga|khl|mestis/.test(t)) return {
-    cat: 'Urheilu',
-    sub: 'Jääkiekko'
-  };
-  if (/jalkapallo|veikkausliiga|ykkönen/.test(t)) return {
-    cat: 'Urheilu',
-    sub: 'Jalkapallo'
-  };
-  if (/koripallo|basket/.test(t)) return {
-    cat: 'Urheilu',
-    sub: 'Koripallo'
-  };
-  if (/lentopallo|volley/.test(t)) return {
-    cat: 'Urheilu',
-    sub: 'Lentopallo'
-  };
-  if (/urheilu|ottelu|peli|matsi|turnaus|kilpailu/.test(t)) return {
-    cat: 'Urheilu',
-    sub: 'Urheilu'
-  };
-  // Kulttuuri
-  if (/ooppera|opera/.test(t)) return {
-    cat: 'Kulttuuri',
-    sub: 'Ooppera'
-  };
-  if (/teatteri|näytelmä|draama|esitys/.test(t)) return {
-    cat: 'Kulttuuri',
-    sub: 'Teatteri'
-  };
-  if (/komedia|stand.?up|huumori/.test(t)) return {
-    cat: 'Kulttuuri',
-    sub: 'Komedia'
-  };
-  if (/elokuva|film|leffailta/.test(t)) return {
-    cat: 'Kulttuuri',
-    sub: 'Elokuva'
-  };
-  if (/näyttely|taidegalleria|galleria/.test(t)) return {
-    cat: 'Kulttuuri',
-    sub: 'Näyttely'
-  };
-  if (/museo/.test(t)) return {
-    cat: 'Kulttuuri',
-    sub: 'Museo'
-  };
-  if (/tanssi|baletti|dance/.test(t)) return {
-    cat: 'Kulttuuri',
-    sub: 'Tanssi'
-  };
-  if (/sirkus|circus/.test(t)) return {
-    cat: 'Kulttuuri',
-    sub: 'Sirkus'
-  };
-  if (/kirja|kirjallisuus|runoilta|lukupiiri/.test(t)) return {
-    cat: 'Kulttuuri',
-    sub: 'Kirjallisuus'
-  };
-  // Lapset
-  if (/laps|perhe|family|kids|satutuokio|nukketeatter/.test(t)) return {
-    cat: 'Lapset',
-    sub: 'Lapset'
-  };
-  // Kulttuuri fallback
-  return {
-    cat: 'Kulttuuri',
-    sub: 'Kulttuuri'
-  };
-};
-
-// Linked Events → Tapahtumii event -muunnos
-const parseLinkedEvent = (ev, city, idOffset) => {
-  const name = ev.name?.fi || ev.name?.en || ev.name?.sv || '';
-  const desc = ev.short_description?.fi || ev.description?.fi || '';
-  const startTime = ev.start_time || '';
-  if (!name || !startTime) return null;
-  const date = startTime.split('T')[0];
-  const timeMatch = startTime.match(/T(\d{2}:\d{2})/);
-  const time = timeMatch ? timeMatch[1] : '';
-
-  // Paikan nimi
-  const venueName = ev.location?.name?.fi || ev.location?.name?.en || '';
-  const venueCity = ev.location?.address_locality?.fi || '';
-
-  // Kategoriointi YSO-avainsanoista
-  let category = null;
-  if (ev.keywords) {
-    for (const kw of ev.keywords) {
-      let kwId = null;
-      if (typeof kw === 'string') {
-        kwId = kw;
-      } else if (kw?.id) {
-        kwId = kw.id;
-      } else if (kw?.['@id']) {
-        // URL muodossa: https://api.hel.fi/.../keyword/yso:p1808/
-        const parts = kw['@id'].replace(/\/$/, '').split('/');
-        kwId = parts[parts.length - 1];
-      }
-      if (kwId && YSO_CATEGORY_MAP[kwId]) {
-        category = YSO_CATEGORY_MAP[kwId];
-        break;
-      }
-    }
-  }
-  if (!category) category = guessCategory(name, desc);
-
-  // Hinta
-  let price = '';
-  if (ev.offers?.length) {
-    const offer = ev.offers[0];
-    if (offer.is_free) price = 'Ilmainen';else if (offer.price?.fi) price = offer.price.fi;
-  }
-
-  // Lippu-URL
-  const ticketUrl = ev.offers?.[0]?.info_url?.fi || ev.info_url?.fi || '';
-  const eventUrl = ev.info_url?.fi || '';
-
-  // Helsinki-alue: Espoo/Vantaa näytetään Helsingin alla
-  let displayCity = city;
-  if (city === 'Helsinki' && venueCity) {
-    const lc = venueCity.toLowerCase();
-    if (lc.includes('espoo') || lc.includes('vantaa') || lc.includes('kauniainen')) {
-      displayCity = 'Helsinki'; // PKS-alue
-    }
-  }
-
-  // Näytä venue + kaupunki jos eri kuin pääkaupunki
-  let venueDisplay = venueName;
-  if (venueCity && !venueName.toLowerCase().includes(venueCity.toLowerCase()) && venueCity.toLowerCase() !== city.toLowerCase()) {
-    venueDisplay = venueName ? `${venueName}, ${venueCity}` : venueCity;
-  }
-  return {
-    id: idOffset + Math.abs(hashCode(ev.id || name + date)),
-    title: name,
-    city: displayCity,
-    category: category.cat,
-    subcategory: category.sub,
-    date,
-    time,
-    venue: venueDisplay,
-    description: (ev.short_description?.fi || '').replace(/<[^>]*>/g, '').substring(0, 200),
-    price,
-    ticketUrl,
-    eventUrl
-  };
-};
-const hashCode = s => {
-  let h = 0;
-  for (let i = 0; i < s.length; i++) {
-    h = (h << 5) - h + s.charCodeAt(i) | 0;
-  }
-  return h;
-};
-
-// Hae tapahtumat Linked Events -rajapinnasta
-const fetchLinkedEvents = async (city, baseUrl) => {
-  const today = new Date().toISOString().split('T')[0];
-  const endDate = new Date();
-  endDate.setDate(endDate.getDate() + 30);
-  const end = endDate.toISOString().split('T')[0];
-  const params = new URLSearchParams({
-    start: today,
-    end: end,
-    page_size: '100',
-    format: 'json',
-    include: 'location',
-    sort: 'start_time',
-    super_event_type: 'none'
-  });
-  try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 8000);
-    const res = await fetch(`${baseUrl}?${params}`, {
-      signal: controller.signal
-    });
-    clearTimeout(timeoutId);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    const events = data.data || data.results || [];
-    const idOffset = city === 'Helsinki' ? 1000 : city === 'Tampere' ? 2000 : city === 'Turku' ? 3000 : 4000;
-    return events.map(ev => parseLinkedEvent(ev, city, idOffset)).filter(Boolean);
-  } catch (err) {
-    console.warn(`[Tapahtumii] ${city} API-haku epäonnistui:`, err.message);
-    return [];
-  }
-};
-
-// Visit Tampere API (eri formaatti)
-const fetchTampereEvents = async () => {
-  try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 8000);
-    const res = await fetch('https://visittampere.fi/api/search?type=event&limit=100&lang=fi', {
-      signal: controller.signal
-    });
-    clearTimeout(timeoutId);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    const events = data.hits || data.results || data || [];
-    return events.map((ev, i) => {
-      const name = ev.title || ev.name || '';
-      const date = ev.start_date?.split('T')?.[0] || ev.date || '';
-      const time = ev.start_date?.match(/T(\d{2}:\d{2})/)?.[1] || ev.start_time || '';
-      if (!name || !date) return null;
-      const category = guessCategory(name, ev.description || '');
-      return {
-        id: 2000 + i,
-        title: name,
-        city: 'Tampere',
-        category: category.cat,
-        subcategory: category.sub,
-        date,
-        time,
-        venue: ev.location?.name || ev.venue || '',
-        description: (ev.description || '').replace(/<[^>]*>/g, '').substring(0, 200),
-        price: ev.price || (ev.is_free ? 'Ilmainen' : ''),
-        ticketUrl: ev.ticket_url || ev.url || '',
-        eventUrl: ev.url || ''
-      };
-    }).filter(Boolean);
-  } catch (err) {
-    console.warn('[Tapahtumii] Tampere API-haku epäonnistui:', err.message);
-    return [];
-  }
-};
-
-// Master-funktio: hae kaikista lähteistä
-const fetchAllEvents = async () => {
-  const results = await Promise.allSettled([fetchLinkedEvents('Helsinki', 'https://api.hel.fi/linkedevents/v1/event/'), fetchLinkedEvents('Turku', 'https://api.turku.fi/linkedevents/v1/event/'), fetchTampereEvents(), fetchLinkedEvents('Oulu', 'https://api.ouka.fi/linkedevents/v1/event/')]);
-  const all = results.flatMap(r => r.status === 'fulfilled' ? r.value : []);
-  console.log(`[Tapahtumii] Haettu ${all.length} tapahtumaa live-rajapinnoista`);
-  return all;
-};
-
-// Demo-data fallbackina jos API ei toimi
-const generateDemoEvents = () => {
-  const today = new Date();
-  const makeDate = daysFromNow => {
-    const d = new Date(today);
-    d.setDate(d.getDate() + daysFromNow);
-    return d.toISOString().split('T')[0];
-  };
-  return [
-  // ═══════════════ HELSINKI ═══════════════
-  // Musiikki
-  {
-    id: 1,
-    title: "Nightwish — Human. :II: Nature. Tour",
-    city: "Helsinki",
-    category: "Musiikki",
-    subcategory: "Heavy",
-    date: makeDate(2),
-    time: "19:00",
-    venue: "Helsinki Ice Hall",
-    price: "59–89€"
-  }, {
-    id: 2,
-    title: "Helsinki Jazz Night",
-    city: "Helsinki",
-    category: "Musiikki",
-    subcategory: "Jazz",
-    date: makeDate(3),
-    time: "20:00",
-    venue: "Savoy-teatteri",
-    price: "35–55€"
-  }, {
-    id: 3,
-    title: "Apulanta: 30v-juhlakiertue",
-    city: "Helsinki",
-    category: "Musiikki",
-    subcategory: "Rock",
-    date: makeDate(7),
-    time: "20:00",
-    venue: "Tavastia",
-    price: "39–59€"
-  }, {
-    id: 4,
-    title: "Cledos Live",
-    city: "Helsinki",
-    category: "Musiikki",
-    subcategory: "Rap",
-    date: makeDate(6),
-    time: "21:00",
-    venue: "The Circus",
-    price: "29–45€"
-  }, {
-    id: 5,
-    title: "Käärijä: Cha Cha Cha Tour",
-    city: "Helsinki",
-    category: "Musiikki",
-    subcategory: "Pop",
-    date: makeDate(10),
-    time: "19:00",
-    venue: "Helsinki Ice Hall",
-    price: "45–65€"
-  }, {
-    id: 6,
-    title: "Klassinen gaala: Sibelius",
-    city: "Helsinki",
-    category: "Musiikki",
-    subcategory: "Klassinen",
-    date: makeDate(12),
-    time: "19:00",
-    venue: "Musiikkitalo",
-    price: "35–80€"
-  }, {
-    id: 7,
-    title: "Hector — Jäähyväiskiertue",
-    city: "Helsinki",
-    category: "Musiikki",
-    subcategory: "Iskelmä",
-    date: makeDate(5),
-    time: "19:00",
-    venue: "Finlandia-talo",
-    price: "49–79€"
-  }, {
-    id: 8,
-    title: "DJ Herberts House Night",
-    city: "Helsinki",
-    category: "Musiikki",
-    subcategory: "Elektroninen",
-    date: makeDate(1),
-    time: "22:00",
-    venue: "Ääniwalli",
-    price: "15€"
-  }, {
-    id: 9,
-    title: "Erja Lyytinen Blues Band",
-    city: "Helsinki",
-    category: "Musiikki",
-    subcategory: "Blues",
-    date: makeDate(4),
-    time: "20:00",
-    venue: "Storyville",
-    price: "25€"
-  }, {
-    id: 10,
-    title: "Värttinä Folk Night",
-    city: "Helsinki",
-    category: "Musiikki",
-    subcategory: "Folk",
-    date: makeDate(8),
-    time: "19:00",
-    venue: "Savoy-teatteri",
-    price: "32–48€"
-  }, {
-    id: 11,
-    title: "Cheek — Comeback Show",
-    city: "Helsinki",
-    category: "Musiikki",
-    subcategory: "Rap",
-    date: makeDate(14),
-    time: "20:00",
-    venue: "Olympiastadion",
-    price: "55–99€"
-  }, {
-    id: 12,
-    title: "Sunrise Avenue Farewell",
-    city: "Helsinki",
-    category: "Musiikki",
-    subcategory: "Rock",
-    date: makeDate(9),
-    time: "19:30",
-    venue: "Hartwall Arena",
-    price: "49–75€"
-  },
-  // Urheilu
-  {
-    id: 13,
-    title: "HIFK vs Tappara",
-    city: "Helsinki",
-    category: "Urheilu",
-    subcategory: "Jääkiekko",
-    date: makeDate(1),
-    time: "18:30",
-    venue: "Helsinki Halli",
-    price: "25–45€"
-  }, {
-    id: 14,
-    title: "HJK vs Inter Turku",
-    city: "Helsinki",
-    category: "Urheilu",
-    subcategory: "Jalkapallo",
-    date: makeDate(8),
-    time: "17:00",
-    venue: "Bolt Arena",
-    price: "15–30€"
-  }, {
-    id: 15,
-    title: "Helsinki Seagulls vs Karhu Basket",
-    city: "Helsinki",
-    category: "Urheilu",
-    subcategory: "Koripallo",
-    date: makeDate(3),
-    time: "18:00",
-    venue: "Kisahalli",
-    price: "12–20€"
-  }, {
-    id: 16,
-    title: "Helsinki Open Tennis",
-    city: "Helsinki",
-    category: "Urheilu",
-    subcategory: "Tennis",
-    date: makeDate(11),
-    time: "10:00",
-    venue: "Tali Tennis Center",
-    price: "20–40€"
-  }, {
-    id: 17,
-    title: "HIFK vs Jokerit",
-    city: "Helsinki",
-    category: "Urheilu",
-    subcategory: "Jääkiekko",
-    date: makeDate(5),
-    time: "18:30",
-    venue: "Helsinki Halli",
-    price: "28–50€"
-  },
-  // Kulttuuri
-  {
-    id: 18,
-    title: "Kansallisooppera: Carmen",
-    city: "Helsinki",
-    category: "Kulttuuri",
-    subcategory: "Ooppera",
-    date: makeDate(5),
-    time: "19:00",
-    venue: "Kansallisooppera",
-    price: "45–120€"
-  }, {
-    id: 19,
-    title: "Helsinki Design Market",
-    city: "Helsinki",
-    category: "Kulttuuri",
-    subcategory: "Näyttely",
-    date: makeDate(4),
-    time: "10:00",
-    venue: "Kaapelitehdas",
-    price: "8€"
-  }, {
-    id: 20,
-    title: "Stand Up: Ismo Leikola",
-    city: "Helsinki",
-    category: "Kulttuuri",
-    subcategory: "Komedia",
-    date: makeDate(2),
-    time: "20:00",
-    venue: "Comedy Club Helsinki",
-    price: "25–35€"
-  }, {
-    id: 21,
-    title: "Kansallisteatteri: Seitsemän veljestä",
-    city: "Helsinki",
-    category: "Kulttuuri",
-    subcategory: "Teatteri",
-    date: makeDate(6),
-    time: "19:00",
-    venue: "Kansallisteatteri",
-    price: "30–55€"
-  }, {
-    id: 22,
-    title: "Amos Rex: Tulevaisuuden taide",
-    city: "Helsinki",
-    category: "Kulttuuri",
-    subcategory: "Museo",
-    date: makeDate(1),
-    time: "11:00",
-    venue: "Amos Rex",
-    price: "18€"
-  }, {
-    id: 23,
-    title: "Helsinki Dance Company",
-    city: "Helsinki",
-    category: "Kulttuuri",
-    subcategory: "Tanssi",
-    date: makeDate(9),
-    time: "19:00",
-    venue: "Aleksanterin teatteri",
-    price: "28–45€"
-  }, {
-    id: 24,
-    title: "DocPoint elokuvafestivaali",
-    city: "Helsinki",
-    category: "Kulttuuri",
-    subcategory: "Elokuva",
-    date: makeDate(3),
-    time: "18:00",
-    venue: "Kino Regina",
-    price: "12€"
-  }, {
-    id: 25,
-    title: "Helsinki Lit — kirjallisuusfestivaali",
-    city: "Helsinki",
-    category: "Kulttuuri",
-    subcategory: "Kirjallisuus",
-    date: makeDate(7),
-    time: "17:00",
-    venue: "Oodi",
-    price: "Ilmainen"
-  },
-  // Lapset
-  {
-    id: 26,
-    title: "Muumien taikatalvi",
-    city: "Helsinki",
-    category: "Lapset",
-    subcategory: "Teatteri",
-    date: makeDate(2),
-    time: "14:00",
-    venue: "Svenska Teatern",
-    price: "22–38€"
-  }, {
-    id: 27,
-    title: "Hevisaurus Kids Rock",
-    city: "Helsinki",
-    category: "Lapset",
-    subcategory: "Musiikki",
-    date: makeDate(4),
-    time: "13:00",
-    venue: "Kulttuuritalo",
-    price: "18–25€"
-  }, {
-    id: 28,
-    title: "Heureka: Avaruusnäyttely",
-    city: "Helsinki",
-    category: "Lapset",
-    subcategory: "Näyttely",
-    date: makeDate(1),
-    time: "10:00",
-    venue: "Heureka, Vantaa",
-    price: "22€ / 16€ lapset"
-  }, {
-    id: 29,
-    title: "Sirkus Finlandia",
-    city: "Helsinki",
-    category: "Lapset",
-    subcategory: "Sirkus",
-    date: makeDate(6),
-    time: "15:00",
-    venue: "Sirkusteltta, Toolönlahti",
-    price: "20–35€"
-  },
-  // Espoo/Vantaa
-  {
-    id: 30,
-    title: "Espoo Ciné: Elokuvafestivaali",
-    city: "Helsinki",
-    category: "Kulttuuri",
-    subcategory: "Elokuva",
-    date: makeDate(3),
-    time: "18:00",
-    venue: "Sellosali, Espoo",
-    price: "12–15€"
-  }, {
-    id: 31,
-    title: "Blues vs Pelicans",
-    city: "Helsinki",
-    category: "Urheilu",
-    subcategory: "Jääkiekko",
-    date: makeDate(2),
-    time: "18:30",
-    venue: "Metro Areena, Espoo",
-    price: "20–40€"
-  }, {
-    id: 32,
-    title: "April Jazz Espoo",
-    city: "Helsinki",
-    category: "Musiikki",
-    subcategory: "Jazz",
-    date: makeDate(8),
-    time: "19:30",
-    venue: "Espoon kulttuurikeskus",
-    price: "25–65€"
-  }, {
-    id: 33,
-    title: "Angry Birds Park Show",
-    city: "Helsinki",
-    category: "Lapset",
-    subcategory: "Näytös",
-    date: makeDate(5),
-    time: "11:00",
-    venue: "Leppävaara, Espoo",
-    price: "15–25€"
-  }, {
-    id: 34,
-    title: "Vantaa Comedy Night",
-    city: "Helsinki",
-    category: "Kulttuuri",
-    subcategory: "Komedia",
-    date: makeDate(4),
-    time: "20:00",
-    venue: "Tikkurilan teatteri, Vantaa",
-    price: "25€"
-  },
-  // ═══════════════ TAMPERE ═══════════════
-  // Musiikki
-  {
-    id: 40,
-    title: "Tappara vs Ilves — Derby",
-    city: "Tampere",
-    category: "Urheilu",
-    subcategory: "Jääkiekko",
-    date: makeDate(1),
-    time: "18:30",
-    venue: "Nokia Arena",
-    price: "30–55€"
-  }, {
-    id: 41,
-    title: "Sara Bareilles Live",
-    city: "Tampere",
-    category: "Musiikki",
-    subcategory: "Pop",
-    date: makeDate(5),
-    time: "20:00",
-    venue: "Tampere-talo",
-    price: "49–79€"
-  }, {
-    id: 42,
-    title: "Stam1na: Hardcore Night",
-    city: "Tampere",
-    category: "Musiikki",
-    subcategory: "Heavy",
-    date: makeDate(7),
-    time: "21:00",
-    venue: "Klubi",
-    price: "35€"
-  }, {
-    id: 43,
-    title: "Tampere Jazz Happening",
-    city: "Tampere",
-    category: "Musiikki",
-    subcategory: "Jazz",
-    date: makeDate(3),
-    time: "19:00",
-    venue: "Tullikamarin Pakkahuone",
-    price: "25–40€"
-  }, {
-    id: 44,
-    title: "Antti Tuisku Live",
-    city: "Tampere",
-    category: "Musiikki",
-    subcategory: "Pop",
-    date: makeDate(10),
-    time: "20:00",
-    venue: "Nokia Arena",
-    price: "45–69€"
-  }, {
-    id: 45,
-    title: "CMX — Aion Tour",
-    city: "Tampere",
-    category: "Musiikki",
-    subcategory: "Rock",
-    date: makeDate(6),
-    time: "20:00",
-    venue: "Klubi",
-    price: "35–45€"
-  }, {
-    id: 46,
-    title: "Tampere Filharmonia: Beethoven",
-    city: "Tampere",
-    category: "Musiikki",
-    subcategory: "Klassinen",
-    date: makeDate(9),
-    time: "19:00",
-    venue: "Tampere-talo",
-    price: "25–55€"
-  }, {
-    id: 47,
-    title: "DJ Orion Techno Night",
-    city: "Tampere",
-    category: "Musiikki",
-    subcategory: "Elektroninen",
-    date: makeDate(2),
-    time: "22:00",
-    venue: "Telakka",
-    price: "12€"
-  }, {
-    id: 48,
-    title: "Portion Boys keikka",
-    city: "Tampere",
-    category: "Musiikki",
-    subcategory: "Iskelmä",
-    date: makeDate(4),
-    time: "21:00",
-    venue: "Olympia",
-    price: "25€"
-  },
-  // Urheilu
-  {
-    id: 49,
-    title: "Ilves vs KalPa",
-    city: "Tampere",
-    category: "Urheilu",
-    subcategory: "Jääkiekko",
-    date: makeDate(4),
-    time: "18:30",
-    venue: "Nokia Arena",
-    price: "28–48€"
-  }, {
-    id: 50,
-    title: "Tampereen Pyrintö vs BC Nokia",
-    city: "Tampere",
-    category: "Urheilu",
-    subcategory: "Koripallo",
-    date: makeDate(2),
-    time: "18:00",
-    venue: "Hakametsä",
-    price: "10–18€"
-  }, {
-    id: 51,
-    title: "Ilves vs SJK",
-    city: "Tampere",
-    category: "Urheilu",
-    subcategory: "Jalkapallo",
-    date: makeDate(8),
-    time: "17:00",
-    venue: "Tammela Stadion",
-    price: "15–25€"
-  },
-  // Kulttuuri
-  {
-    id: 52,
-    title: "Tampereen Teatterikesä",
-    city: "Tampere",
-    category: "Kulttuuri",
-    subcategory: "Teatteri",
-    date: makeDate(9),
-    time: "18:00",
-    venue: "Pyynikin kesäteatteri",
-    price: "29–42€"
-  }, {
-    id: 53,
-    title: "Stand Up: Sami Hedberg",
-    city: "Tampere",
-    category: "Kulttuuri",
-    subcategory: "Komedia",
-    date: makeDate(3),
-    time: "20:00",
-    venue: "Pakkahuone",
-    price: "32–42€"
-  }, {
-    id: 54,
-    title: "Sara Hildénin museo: Nykytaide",
-    city: "Tampere",
-    category: "Kulttuuri",
-    subcategory: "Museo",
-    date: makeDate(1),
-    time: "10:00",
-    venue: "Sara Hildénin museo",
-    price: "12€"
-  }, {
-    id: 55,
-    title: "Tampere Biennale",
-    city: "Tampere",
-    category: "Kulttuuri",
-    subcategory: "Näyttely",
-    date: makeDate(11),
-    time: "12:00",
-    venue: "Tampere-talo",
-    price: "15€"
-  }, {
-    id: 56,
-    title: "Tampere Film Festival",
-    city: "Tampere",
-    category: "Kulttuuri",
-    subcategory: "Elokuva",
-    date: makeDate(5),
-    time: "16:00",
-    venue: "Plevna",
-    price: "10€"
-  },
-  // Lapset
-  {
-    id: 57,
-    title: "Lasten sirkusfestivaali",
-    city: "Tampere",
-    category: "Lapset",
-    subcategory: "Sirkus",
-    date: makeDate(3),
-    time: "13:00",
-    venue: "Särkänniemi",
-    price: "18€"
-  }, {
-    id: 58,
-    title: "Muumi-musikaali",
-    city: "Tampere",
-    category: "Lapset",
-    subcategory: "Teatteri",
-    date: makeDate(6),
-    time: "14:00",
-    venue: "Tampere-talo",
-    price: "22–35€"
-  }, {
-    id: 59,
-    title: "Särkänniemi: Koiramäki",
-    city: "Tampere",
-    category: "Lapset",
-    subcategory: "Näytös",
-    date: makeDate(1),
-    time: "11:00",
-    venue: "Särkänniemi",
-    price: "Puistolippu"
-  },
-  // ═══════════════ TURKU ═══════════════
-  // Musiikki
-  {
-    id: 60,
-    title: "Ruisrock Warm-up Party",
-    city: "Turku",
-    category: "Musiikki",
-    subcategory: "Rock",
-    date: makeDate(4),
-    time: "18:00",
-    venue: "Logomo",
-    price: "25–45€"
-  }, {
-    id: 61,
-    title: "Turun Musiikkijuhlat",
-    city: "Turku",
-    category: "Musiikki",
-    subcategory: "Klassinen",
-    date: makeDate(11),
-    time: "19:00",
-    venue: "Turun tuomiokirkko",
-    price: "20–60€"
-  }, {
-    id: 62,
-    title: "JVG Live",
-    city: "Turku",
-    category: "Musiikki",
-    subcategory: "Rap",
-    date: makeDate(8),
-    time: "20:00",
-    venue: "Logomo",
-    price: "39–55€"
-  }, {
-    id: 63,
-    title: "Haloo Helsinki! Arena Tour",
-    city: "Turku",
-    category: "Musiikki",
-    subcategory: "Pop",
-    date: makeDate(6),
-    time: "19:00",
-    venue: "Gatorade Center",
-    price: "42–62€"
-  }, {
-    id: 64,
-    title: "Korpiklaani Folk Metal Night",
-    city: "Turku",
-    category: "Musiikki",
-    subcategory: "Heavy",
-    date: makeDate(3),
-    time: "20:00",
-    venue: "Club Gig",
-    price: "30€"
-  }, {
-    id: 65,
-    title: "Turku Jazz Festival",
-    city: "Turku",
-    category: "Musiikki",
-    subcategory: "Jazz",
-    date: makeDate(9),
-    time: "19:00",
-    venue: "Manilla",
-    price: "20–35€"
-  }, {
-    id: 66,
-    title: "Kaija Koo — Kaikki bonukset",
-    city: "Turku",
-    category: "Musiikki",
-    subcategory: "Iskelmä",
-    date: makeDate(5),
-    time: "19:30",
-    venue: "Logomo",
-    price: "39–55€"
-  }, {
-    id: 67,
-    title: "Turku Reggae Night",
-    city: "Turku",
-    category: "Musiikki",
-    subcategory: "Reggae",
-    date: makeDate(2),
-    time: "21:00",
-    venue: "Dynamo",
-    price: "15€"
-  },
-  // Urheilu
-  {
-    id: 68,
-    title: "TPS vs Lukko",
-    city: "Turku",
-    category: "Urheilu",
-    subcategory: "Jääkiekko",
-    date: makeDate(2),
-    time: "18:30",
-    venue: "Gatorade Center",
-    price: "22–38€"
-  }, {
-    id: 69,
-    title: "TPS vs HIFK",
-    city: "Turku",
-    category: "Urheilu",
-    subcategory: "Jääkiekko",
-    date: makeDate(7),
-    time: "18:30",
-    venue: "Gatorade Center",
-    price: "25–42€"
-  }, {
-    id: 70,
-    title: "Inter Turku vs HJK",
-    city: "Turku",
-    category: "Urheilu",
-    subcategory: "Jalkapallo",
-    date: makeDate(10),
-    time: "17:00",
-    venue: "Veritas Stadion",
-    price: "12–22€"
-  }, {
-    id: 71,
-    title: "Turku Marathon",
-    city: "Turku",
-    category: "Urheilu",
-    subcategory: "Yleisurheilu",
-    date: makeDate(13),
-    time: "09:00",
-    venue: "Turun keskusta",
-    price: "45€ osallistuminen"
-  },
-  // Kulttuuri
-  {
-    id: 72,
-    title: "Turku Komedia Klubi",
-    city: "Turku",
-    category: "Kulttuuri",
-    subcategory: "Komedia",
-    date: makeDate(3),
-    time: "20:30",
-    venue: "Dynamo",
-    price: "18€"
-  }, {
-    id: 73,
-    title: "Turun Kaupunginteatteri: Hamlet",
-    city: "Turku",
-    category: "Kulttuuri",
-    subcategory: "Teatteri",
-    date: makeDate(5),
-    time: "19:00",
-    venue: "Turun kaupunginteatteri",
-    price: "25–45€"
-  }, {
-    id: 74,
-    title: "Aboa Vetus & Ars Nova",
-    city: "Turku",
-    category: "Kulttuuri",
-    subcategory: "Museo",
-    date: makeDate(1),
-    time: "10:00",
-    venue: "Aboa Vetus",
-    price: "14€"
-  }, {
-    id: 75,
-    title: "Logomo: Design-näyttely",
-    city: "Turku",
-    category: "Kulttuuri",
-    subcategory: "Näyttely",
-    date: makeDate(4),
-    time: "11:00",
-    venue: "Logomo",
-    price: "10€"
-  }, {
-    id: 76,
-    title: "Turku Dance Festival",
-    city: "Turku",
-    category: "Kulttuuri",
-    subcategory: "Tanssi",
-    date: makeDate(12),
-    time: "19:00",
-    venue: "Sigyn-sali",
-    price: "22–38€"
-  },
-  // Lapset
-  {
-    id: 77,
-    title: "Seikkailupuisto: Perhetapahtuma",
-    city: "Turku",
-    category: "Lapset",
-    subcategory: "Näytös",
-    date: makeDate(2),
-    time: "11:00",
-    venue: "Kupittaan puisto",
-    price: "Ilmainen"
-  }, {
-    id: 78,
-    title: "Lasten teatteripäivä",
-    city: "Turku",
-    category: "Lapset",
-    subcategory: "Teatteri",
-    date: makeDate(6),
-    time: "13:00",
-    venue: "Turun kaupunginteatteri",
-    price: "12€"
-  },
-  // ═══════════════ OULU ═══════════════
-  // Musiikki
-  {
-    id: 80,
-    title: "Kärpät vs Ässät",
-    city: "Oulu",
-    category: "Urheilu",
-    subcategory: "Jääkiekko",
-    date: makeDate(1),
-    time: "18:30",
-    venue: "Oulun Energia Areena",
-    price: "22–40€"
-  }, {
-    id: 81,
-    title: "Oulu Jazz Nights",
-    city: "Oulu",
-    category: "Musiikki",
-    subcategory: "Jazz",
-    date: makeDate(5),
-    time: "20:00",
-    venue: "45 Special",
-    price: "18–30€"
-  }, {
-    id: 82,
-    title: "Nallikarirockfest",
-    city: "Oulu",
-    category: "Musiikki",
-    subcategory: "Rock",
-    date: makeDate(9),
-    time: "16:00",
-    venue: "Nallikari",
-    price: "35–55€"
-  }, {
-    id: 83,
-    title: "Tervahiihto Afterparty",
-    city: "Oulu",
-    category: "Musiikki",
-    subcategory: "Pop",
-    date: makeDate(7),
-    time: "19:00",
-    venue: "Club Teatria",
-    price: "15€"
-  }, {
-    id: 84,
-    title: "Oulu Sinfonia: Mahler",
-    city: "Oulu",
-    category: "Musiikki",
-    subcategory: "Klassinen",
-    date: makeDate(4),
-    time: "19:00",
-    venue: "Madetojan sali",
-    price: "20–45€"
-  }, {
-    id: 85,
-    title: "Paleface & Brädi Live",
-    city: "Oulu",
-    category: "Musiikki",
-    subcategory: "Rap",
-    date: makeDate(3),
-    time: "21:00",
-    venue: "45 Special",
-    price: "28€"
-  }, {
-    id: 86,
-    title: "Poets of the Fall",
-    city: "Oulu",
-    category: "Musiikki",
-    subcategory: "Rock",
-    date: makeDate(6),
-    time: "20:00",
-    venue: "Club Teatria",
-    price: "35–45€"
-  }, {
-    id: 87,
-    title: "Arttu Wiskari Klubi-ilta",
-    city: "Oulu",
-    category: "Musiikki",
-    subcategory: "Iskelmä",
-    date: makeDate(2),
-    time: "20:00",
-    venue: "Tuba",
-    price: "22€"
-  }, {
-    id: 88,
-    title: "DJ Sasu Ripatti — Ambient Night",
-    city: "Oulu",
-    category: "Musiikki",
-    subcategory: "Elektroninen",
-    date: makeDate(8),
-    time: "22:00",
-    venue: "45 Special",
-    price: "10€"
-  },
-  // Urheilu
-  {
-    id: 89,
-    title: "Kärpät vs Lukko",
-    city: "Oulu",
-    category: "Urheilu",
-    subcategory: "Jääkiekko",
-    date: makeDate(4),
-    time: "18:30",
-    venue: "Oulun Energia Areena",
-    price: "24–42€"
-  }, {
-    id: 90,
-    title: "AC Oulu vs KuPS",
-    city: "Oulu",
-    category: "Urheilu",
-    subcategory: "Jalkapallo",
-    date: makeDate(10),
-    time: "17:00",
-    venue: "Raatti",
-    price: "12–20€"
-  }, {
-    id: 91,
-    title: "Oulun Kärpät vs TPS",
-    city: "Oulu",
-    category: "Urheilu",
-    subcategory: "Jääkiekko",
-    date: makeDate(8),
-    time: "18:30",
-    venue: "Oulun Energia Areena",
-    price: "22–40€"
-  },
-  // Kulttuuri
-  {
-    id: 92,
-    title: "Oulun Lasten Teatteri",
-    city: "Oulu",
-    category: "Lapset",
-    subcategory: "Teatteri",
-    date: makeDate(3),
-    time: "14:00",
-    venue: "Oulun kaupunginteatteri",
-    price: "12–18€"
-  }, {
-    id: 93,
-    title: "Stand Up: Niko Kivelä",
-    city: "Oulu",
-    category: "Kulttuuri",
-    subcategory: "Komedia",
-    date: makeDate(2),
-    time: "20:00",
-    venue: "45 Special",
-    price: "22€"
-  }, {
-    id: 94,
-    title: "Pohjoinen valokuvanäyttely",
-    city: "Oulu",
-    category: "Kulttuuri",
-    subcategory: "Näyttely",
-    date: makeDate(1),
-    time: "10:00",
-    venue: "Oulun taidemuseo",
-    price: "8€"
-  }, {
-    id: 95,
-    title: "Oulun kaupunginteatteri: Tuntematon sotilas",
-    city: "Oulu",
-    category: "Kulttuuri",
-    subcategory: "Teatteri",
-    date: makeDate(5),
-    time: "19:00",
-    venue: "Oulun kaupunginteatteri",
-    price: "28–42€"
-  }, {
-    id: 96,
-    title: "Tietomaa: Dinosaurusnäyttely",
-    city: "Oulu",
-    category: "Lapset",
-    subcategory: "Museo",
-    date: makeDate(1),
-    time: "10:00",
-    venue: "Tietomaa",
-    price: "20€ / 14€ lapset"
-  }, {
-    id: 97,
-    title: "Oulun elokuvakeskus: Leffailta",
-    city: "Oulu",
-    category: "Kulttuuri",
-    subcategory: "Elokuva",
-    date: makeDate(6),
-    time: "18:30",
-    venue: "Star",
-    price: "12€"
-  }, {
-    id: 98,
-    title: "Perhesirkus Oulu",
-    city: "Oulu",
-    category: "Lapset",
-    subcategory: "Sirkus",
-    date: makeDate(7),
-    time: "14:00",
-    venue: "Ouluhalli",
-    price: "15–25€"
-  }];
-};
 
 // ============================================================
 // IKONIT (SVG-komponentit)
@@ -3605,6 +2202,42 @@ const AdminPanel = ({
 };
 
 // ============================================================
+// TAPAHTUMATIETOJEN SIISTIMINEN
+// ============================================================
+// Pääkaupunkiseutu: Espoo, Vantaa ja Kauniainen näytetään Helsingin alla
+const CAPITAL_REGION = ['Espoo', 'Vantaa', 'Kauniainen'];
+const DB_CITIES = ['Helsinki', 'Tampere', ...CAPITAL_REGION];
+const isCapitalRegion = city => CAPITAL_REGION.includes(city);
+
+// "Aino &amp; Hajonneet" -> "Aino & Hajonneet"
+const entityEl = document.createElement('textarea');
+const decodeEntities = text => {
+  if (!text) return '';
+  if (!text.includes('&')) return text;
+  entityEl.innerHTML = text;
+  return entityEl.value;
+};
+
+// Sama tapahtuma kahdesta eri lähteestä: jätetään se, jolla on kellonaika
+const removeDuplicates = list => {
+  const norm = t => t.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const kept = new Map();
+  const out = [];
+  for (const e of list) {
+    const name = norm(e.title);
+    const key = `${name}|${e.date}|${e.city}|${norm(e.venue)}`;
+    const prev = name ? kept.get(key) : undefined;
+    if (prev === undefined || out[prev].source === e.source || (out[prev].time && e.time && out[prev].time.slice(0, 5) !== e.time.slice(0, 5))) {
+      if (prev === undefined) kept.set(key, out.length);
+      out.push(e);
+    } else if (!out[prev].time && e.time) {
+      out[prev] = e;
+    }
+  }
+  return out;
+};
+
+// ============================================================
 // PÄÄ-KOMPONENTTI
 // ============================================================
 const Tahtumii = () => {
@@ -3645,7 +2278,8 @@ const Tahtumii = () => {
   }, [expandedEvent]);
   const [events, setEvents] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [dataSource, setDataSource] = useState('demo'); // 'demo' | 'live'
+  const [loadError, setLoadError] = useState(false);
+  const handleDeleted = useCallback(id => setEvents(prev => prev.filter(e => e.id !== id)), []);
 
   // Haptic feedback helper
   // Swipe detection for category change
@@ -3768,9 +2402,7 @@ const Tahtumii = () => {
 
   // Hae Supabase-tapahtumat
   const refreshDbEvents = async () => {
-    const finishLoading = (evts, src) => {
-      setEvents(evts);
-      setDataSource(src);
+    const finishLoading = () => {
       setIsLoading(false);
       // Fade out loading screen after React has rendered
       requestAnimationFrame(() => {
@@ -3779,70 +2411,58 @@ const Tahtumii = () => {
         });
       });
     };
-    if (!sb) {
-      finishLoading(generateDemoEvents(), 'demo');
-      return;
-    }
+    setLoadError(false);
     try {
+      if (!sb) throw new Error('Supabase-yhteys puuttuu');
       const today = new Date().toISOString().split('T')[0];
-      console.log('[Tapahtumii] Haetaan DB-tapahtumat...');
-      // Supabase rajoittaa 1000 riviin per haku — haetaan erissä kunnes kaikki on haettu
-      const SELECT = 'id,title,city,category,subcategory,start_date,start_time,venue,price,ticket_url,event_url,image_url,source';
-      const PAGE = 1000;
+      const SELECT = 'id,title,city,category,subcategory,start_date,start_time,venue,price,ticket_url,event_url,image_url,source,source_id';
+      const PAGE = 1000; // Supabase palauttaa enintään 1000 riviä kerralla
       const MAX_PAGES = 12; // turvaraja: enintään 12 000 tapahtumaa
-      const data = [];
-      let error = null;
-      for (let page = 0; page < MAX_PAGES; page++) {
-        const res = await sb.from('events')
-          .select(SELECT)
-          .gte('start_date', today)
-          .in('status', ['approved', 'auto_approved'])
-          .order('start_date', { ascending: true })
-          .range(page * PAGE, page * PAGE + PAGE - 1);
-        if (res.error) { error = res.error; break; }
-        const rows = res.data || [];
-        data.push(...rows);
-        if (rows.length < PAGE) break; // viimeinen erä
-      }
-      console.log(`[Tapahtumii] Haettu ${data.length} riviä kannasta`);
-      if (error) {
-        console.warn('[Tapahtumii] DB virhe:', error.message);
-        finishLoading(generateDemoEvents(), 'demo');
-        return;
-      }
-      if (data && data.length >= 10) {
-        // Pääkaupunkiseutu: Espoo, Vantaa ja Kauniainen näytetään Helsingin alla
-        const isCapitalRegion = c => /^(espoo|vantaa|kauniainen|esbo|vanda|grankulla)$/i.test((c || '').trim());
-        const mapped = data.map(e => ({
-          id: 'db-' + e.id,
-          title: e.title,
-          city: isCapitalRegion(e.city) ? 'Helsinki' : e.city,
-          category: e.category || 'Kulttuuri',
-          subcategory: e.subcategory || '',
-          date: e.start_date,
-          time: e.start_time || '',
-          venue: e.venue || (isCapitalRegion(e.city) ? e.city : ''),
-          price: e.price || '',
-          ticketUrl: e.ticket_url,
-          eventUrl: e.event_url,
-          imageUrl: e.image_url,
-          source: e.source,
-          source_id: e.source_id
-        }));
+      const getPage = (page, options) => sb.from('events')
+        .select(SELECT, options)
+        .gte('start_date', today)
+        .in('status', ['approved', 'auto_approved'])
+        .in('city', DB_CITIES)
+        .order('start_date', { ascending: true })
+        .order('id', { ascending: true })
+        .range(page * PAGE, page * PAGE + PAGE - 1);
 
-        // Suodatetaan pois kausikortit ja muut turhat
-        const FILTER_OUT = /kausikortti|kausiliput|season.?pass|season.?ticket|yrityspaketti|yrityskummi|gift.?card|lahjakortti/i;
-        const filtered_mapped = mapped.filter(e => !FILTER_OUT.test(e.title));
+      // Ensimmäinen erä kertoo kokonaismäärän, loput haetaan yhtä aikaa
+      const first = await getPage(0, { count: 'exact' });
+      if (first.error) throw first.error;
+      const pages = Math.min(MAX_PAGES, Math.ceil((first.count || 0) / PAGE));
+      const rest = await Promise.all(Array.from({ length: Math.max(0, pages - 1) }, (_, i) => getPage(i + 1)));
+      const failed = rest.find(res => res.error);
+      if (failed) throw failed.error;
+      const data = [first, ...rest].flatMap(res => res.data || []);
 
-        console.log(`[Tapahtumii] ${filtered_mapped.length} live-tapahtumaa`);
-        finishLoading(filtered_mapped, 'live');
-      } else {
-        finishLoading(generateDemoEvents(), 'demo');
-      }
+      const mapped = data.map(e => ({
+        id: 'db-' + e.id,
+        title: decodeEntities(e.title),
+        city: isCapitalRegion(e.city) ? 'Helsinki' : e.city,
+        category: e.category || 'Kulttuuri',
+        subcategory: e.subcategory || '',
+        date: e.start_date,
+        time: e.start_time || '',
+        venue: decodeEntities(e.venue) || (isCapitalRegion(e.city) ? e.city : ''),
+        price: decodeEntities(e.price),
+        ticketUrl: e.ticket_url,
+        eventUrl: e.event_url,
+        imageUrl: e.image_url,
+        source: e.source,
+        source_id: e.source_id
+      }));
+
+      // Suodatetaan pois kausikortit ja muut turhat
+      const FILTER_OUT = /kausikortti|kausiliput|season.?pass|season.?ticket|yrityspaketti|yrityskummi|gift.?card|lahjakortti/i;
+      const live = removeDuplicates(mapped.filter(e => !FILTER_OUT.test(e.title)));
+      console.log(`[Tapahtumii] ${live.length} tapahtumaa`);
+      setEvents(live);
     } catch (e) {
       console.error('[Tapahtumii] DB haku:', e);
-      finishLoading(generateDemoEvents(), 'demo');
+      setLoadError(true);
     }
+    finishLoading();
   };
   useEffect(() => {
     refreshDbEvents();
@@ -3910,14 +2530,13 @@ const Tahtumii = () => {
     const centerY = containerRect.height / 2; // Näytön keskikohta
     const dateElements = container.querySelectorAll('[data-date]');
     let newDate = null;
-    dateElements.forEach(el => {
+    for (const el of dateElements) {
       const rect = el.getBoundingClientRect();
-      const relTop = rect.top - containerRect.top;
-      const relBottom = rect.bottom - containerRect.top;
-      if (relTop <= centerY && relBottom > centerY) {
-        newDate = el.getAttribute('data-date');
+      if (rect.bottom - containerRect.top > centerY) {
+        if (rect.top - containerRect.top <= centerY) newDate = el.getAttribute('data-date');
+        break; // loput päivät ovat tämän alapuolella
       }
-    });
+    }
     if (newDate && newDate !== currentScrollDate) setCurrentScrollDate(newDate);
   }, [currentScrollDate]);
   useEffect(() => {
@@ -3932,7 +2551,8 @@ const Tahtumii = () => {
         if (container) {
           const containerH = container.clientHeight;
           const elH = el.offsetHeight;
-          const targetScroll = el.offsetTop - containerH / 2 + elH / 2;
+          // Näyttöä korkeampi päivä kohdistetaan yläreunaan, jotta päivämäärä näkyy heti
+          const targetScroll = elH > containerH ? el.offsetTop : el.offsetTop - containerH / 2 + elH / 2;
           container.scrollTo({
             top: Math.max(0, targetScroll),
             behavior: 'auto'
@@ -3963,7 +2583,8 @@ const Tahtumii = () => {
     if (el && container) {
       const containerH = container.clientHeight;
       const elH = el.offsetHeight;
-      const targetScroll = el.offsetTop - containerH / 2 + elH / 2;
+      // Näyttöä korkeampi päivä kohdistetaan yläreunaan, jotta päivämäärä näkyy heti
+          const targetScroll = elH > containerH ? el.offsetTop : el.offsetTop - containerH / 2 + elH / 2;
       container.scrollTo({
         top: Math.max(0, targetScroll),
         behavior: 'smooth'
@@ -4161,7 +2782,28 @@ const Tahtumii = () => {
       position: 'relative',
       zIndex: 1
     }
-  }, calendarDays.map(({
+  }, loadError && events.length === 0 ? /*#__PURE__*/React.createElement("div", {
+    role: "alert",
+    style: {
+      padding: '35vh 80px 0 24px',
+      textAlign: 'center',
+      lineHeight: 1.5
+    }
+  }, "Tapahtumia ei saatu haettua.", /*#__PURE__*/React.createElement("br"), /*#__PURE__*/React.createElement("button", {
+    onClick: refreshDbEvents,
+    style: {
+      marginTop: '14px',
+      padding: '9px 20px',
+      borderRadius: '20px',
+      border: 'none',
+      background: '#7C3AED',
+      color: '#fff',
+      fontFamily: 'Outfit',
+      fontSize: '0.9rem',
+      fontWeight: 600,
+      cursor: 'pointer'
+    }
+  }, "Yritä uudelleen")) : calendarDays.map(({
     date,
     events: dayEvents
   }) => {
@@ -4231,7 +2873,7 @@ const Tahtumii = () => {
         eventId: event.id,
         animDelay: idx,
         userProfile: userProfile,
-        onDelete: id => setEvents(prev => prev.filter(e => e.id !== id))
+        onDelete: handleDeleted
       });
     }), showMore && /*#__PURE__*/React.createElement("div", {
       style: {
