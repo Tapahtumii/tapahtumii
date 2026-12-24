@@ -35,9 +35,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"></noscript>
-    <script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
-    <script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="preload" as="script" href="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin>
+    <link rel="preload" as="script" href="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin>
+    <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
     <style>
         .w-3 { width: 12px; }
         .h-3 { height: 12px; }
@@ -349,7 +349,7 @@
 <body>
     <!-- Piilotettu h1 saavutettavuutta varten -->
     <h1 style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;">Tapahtumat Helsinki</h1>
-    <div id="root"></div>
+    <div id="root"><div class="loading-screen"><div style="display:flex;gap:16px;align-items:center"><div style="width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg, #7C3AED, #A78BFA);box-shadow:0 8px 25px rgba(124,58,237,0.4)"></div><div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg, #EC4899, #F472B6);box-shadow:0 8px 25px rgba(236,72,153,0.4)"></div><div style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg, #F59E0B, #FBBF24);box-shadow:0 8px 25px rgba(245,158,11,0.4)"></div><div style="width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg, #3B82F6, #60A5FA);box-shadow:0 8px 25px rgba(59,130,246,0.4)"></div><div style="width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg, #7C3AED, #6D28D9);box-shadow:0 8px 25px rgba(124,58,237,0.4)"></div></div><div style="text-align:center"><div style="font-size:1.4rem;font-weight:800;letter-spacing:-0.5px;background:linear-gradient(135deg, #A78BFA 0%, #EC4899 50%, #7C3AED 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:12px">tapahtumii.com</div><div style="opacity:0.4;font-size:0.8rem;letter-spacing:1.5px;text-transform:uppercase">Haetaan tapahtumia...</div></div></div></div>
     <noscript>
         <h1>Tapahtumat Helsinki & Tampere</h1>
         <p>Löydä tapahtumat Helsingissä ja Tampereella — keikat, konsertit, urheilu, jääkiekko, SM-liiga, teatteri ja lastentapahtumat kaikki yhdessä paikassa.</p>
@@ -361,6 +361,9 @@
         </nav>
     </noscript>
 
+    <script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
 const {
   useState,
@@ -680,6 +683,16 @@ const getColor = (cat, sub) => {
 // ============================================================
 // BUBBLE-KOMPONENTTI — touch-interaktiot
 // ============================================================
+// Hash id → numero (toimii sekä numero- että merkkijono-id:illä)
+const hashId = id => {
+  let h = 0;
+  const s = String(id);
+  for (let i = 0; i < s.length; i++) {
+    h = (h << 5) - h + s.charCodeAt(i) | 0;
+  }
+  return Math.abs(h) || 1;
+};
+const bubbleSize = id => 85 + hashId(id) % 4 * 18;
 const Bubble = React.memo(({
   event,
   isExpanded,
@@ -687,11 +700,12 @@ const Bubble = React.memo(({
   eventId,
   animDelay,
   userProfile,
-  onDelete
+  onDelete,
+  animateIn
 }) => {
   const bubbleRef = useRef(null);
   const [contentVisible, setContentVisible] = useState(false);
-  const hasAppeared = useRef(false);
+  const hasAppeared = useRef(!animateIn);
 
   // Mark as appeared after first animation
   useEffect(() => {
@@ -702,19 +716,10 @@ const Bubble = React.memo(({
   }, []);
   const color = getColor(event.category, event.subcategory);
 
-  // Hash id → numero (toimii sekä numero- että merkkijono-id:illä)
-  const numId = (() => {
-    let h = 0;
-    const s = String(event.id);
-    for (let i = 0; i < s.length; i++) {
-      h = (h << 5) - h + s.charCodeAt(i) | 0;
-    }
-    return Math.abs(h) || 1;
-  })();
+  const numId = hashId(event.id);
 
   // Kupla koko — satunnainen perustuen id:hen
-  const sizeVar = numId % 4;
-  const baseSize = 85 + sizeVar * 18;
+  const baseSize = bubbleSize(event.id);
 
   // Vaaka-asema.
   // Laskenta pikseleinä, koska prosentti ei huomioi kuplan omaa leveyttä
@@ -2218,6 +2223,18 @@ const decodeEntities = text => {
   return entityEl.value;
 };
 
+// Helsingin kaupungin syötteen ajat ovat UTC-aikaa -> muutetaan Suomen ajaksi
+const helsinkiFormat = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Europe/Helsinki', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+});
+const localDateTime = e => {
+  if (e.source !== 'linkedevents_hel' || !e.start_time) return [e.start_date, e.start_time || ''];
+  const d = new Date(`${e.start_date}T${e.start_time.slice(0, 5)}:00Z`);
+  if (isNaN(d)) return [e.start_date, e.start_time];
+  const [date, time] = helsinkiFormat.format(d).split(' ');
+  return [date, time === '00:00' ? '' : time]; // keskiyö = koko päivän tapahtuma
+};
+
 // Sama tapahtuma kahdesta eri lähteestä: jätetään se, jolla on kellonaika
 const removeDuplicates = list => {
   const norm = t => t.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
@@ -2236,6 +2253,52 @@ const removeDuplicates = list => {
   }
   return out;
 };
+
+// ============================================================
+// PÄIVÄN KUPLAT — piirretään vasta, kun päivä on lähellä näkymää.
+// Siihen asti paikalla on täsmälleen yhtä korkea tyhjä tila.
+// ============================================================
+const DayBubbles = React.memo(({
+  events,
+  startIndex,
+  expandedId,
+  onToggle,
+  userProfile,
+  onDelete
+}) => {
+  const ref = useRef(null);
+  const isFirst = useRef(startIndex < 12);
+  const [visible, setVisible] = useState(isFirst.current || !('IntersectionObserver' in window));
+  const shuffled = useMemo(() => [...events].sort((a, b) => hashId(a.id) - hashId(b.id)), [events]);
+  useEffect(() => {
+    if (visible || !ref.current) return;
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) setVisible(true);
+    }, {
+      root: ref.current.closest('.scrollbar-hide'),
+      rootMargin: '1200px 0px'
+    });
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [visible]);
+  if (!visible) return /*#__PURE__*/React.createElement("div", {
+    ref: ref,
+    style: {
+      height: `${events.reduce((sum, e) => sum + bubbleSize(e.id), 0)}px`
+    }
+  });
+  return shuffled.map((event, i) => /*#__PURE__*/React.createElement(Bubble, {
+    key: event.id,
+    event: event,
+    isExpanded: expandedId === event.id,
+    onToggle: onToggle,
+    eventId: event.id,
+    animDelay: startIndex + i,
+    userProfile: userProfile,
+    onDelete: onDelete,
+    animateIn: isFirst.current
+  }));
+});
 
 // ============================================================
 // PÄÄ-KOMPONENTTI
@@ -2442,8 +2505,8 @@ const Tahtumii = () => {
         city: isCapitalRegion(e.city) ? 'Helsinki' : e.city,
         category: e.category || 'Kulttuuri',
         subcategory: e.subcategory || '',
-        date: e.start_date,
-        time: e.start_time || '',
+        date: localDateTime(e)[0],
+        time: localDateTime(e)[1],
         venue: decodeEntities(e.venue) || (isCapitalRegion(e.city) ? e.city : ''),
         price: decodeEntities(e.price),
         ticketUrl: e.ticket_url,
@@ -2803,7 +2866,7 @@ const Tahtumii = () => {
       fontWeight: 600,
       cursor: 'pointer'
     }
-  }, "Yritä uudelleen")) : calendarDays.map(({
+  }, "Yritä uudelleen")) : !isLoading && calendarDays.map(({
     date,
     events: dayEvents
   }) => {
@@ -2816,22 +2879,8 @@ const Tahtumii = () => {
     const isToday = date === todayCheck;
     const isTomorrow = date === tomorrowCheck;
 
-    // Sekoita kuplat
-    const shuffled = [...dayEvents].sort((a, b) => {
-      const hashStr = s => {
-        let h = 0;
-        const str = String(s);
-        for (let i = 0; i < str.length; i++) {
-          h = (h << 5) - h + str.charCodeAt(i) | 0;
-        }
-        return Math.abs(h);
-      };
-      return hashStr(a.id) - hashStr(b.id);
-    });
-    const isMobileView = typeof window !== 'undefined' && window.innerWidth < 768;
-    const maxBubbles = 999;
-    const showMore = false;
-    const visibleBubbles = shuffled;
+    const startIndex = bubbleIndex;
+    bubbleIndex += dayEvents.length;
     return /*#__PURE__*/React.createElement("div", {
       key: date,
       "data-date": date,
@@ -2863,26 +2912,15 @@ const Tahtumii = () => {
         overflow: 'visible',
         minWidth: 0
       }
-    }, visibleBubbles.map(event => {
-      const idx = bubbleIndex++;
-      return /*#__PURE__*/React.createElement(Bubble, {
-        key: event.id,
-        event: event,
-        isExpanded: expandedEvent === event.id,
-        onToggle: setExpandedEvent,
-        eventId: event.id,
-        animDelay: idx,
-        userProfile: userProfile,
-        onDelete: handleDeleted
-      });
-    }), showMore && /*#__PURE__*/React.createElement("div", {
-      style: {
-        padding: '8px 16px',
-        textAlign: 'center',
-        opacity: 0.4,
-        fontSize: '0.7rem'
-      }
-    }, "+", shuffled.length - maxBubbles, " muuta tapahtumaa"), dayEvents.length === 0 && /*#__PURE__*/React.createElement("div", {
+    }, dayEvents.length > 0 && /*#__PURE__*/React.createElement(DayBubbles, {
+      key: `${selectedCity}-${selectedCategory}`,
+      events: dayEvents,
+      startIndex: startIndex,
+      expandedId: dayEvents.some(e => e.id === expandedEvent) ? expandedEvent : null,
+      onToggle: setExpandedEvent,
+      userProfile: userProfile,
+      onDelete: handleDeleted
+    }), dayEvents.length === 0 && /*#__PURE__*/React.createElement("div", {
       style: {
         padding: '30px 20px',
         textAlign: 'center',
